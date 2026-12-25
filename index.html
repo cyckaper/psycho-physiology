@@ -73,6 +73,7 @@ details.archived summary{cursor:pointer;font-size:.9rem;color:var(--moss);margin
 @media (max-width:560px){.formrow{grid-template-columns:1fr}.hint{grid-column:1}}
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -90,6 +91,7 @@ details.archived summary{cursor:pointer;font-size:.9rem;color:var(--moss);margin
 <h1 data-i18n="home.h1">專案列表</h1>
 <p class="lede" data-i18n="home.lede">一切以專案為中心：範圍、問卷、執行與資料，都以專案代號歸檔。點入專案後依作業順序逐站設定。</p>
 
+<div id="raSlot"></div>
 <div id="banner" class="banner"></div>
 
 <section class="panel" aria-labelledby="createTitle">
@@ -163,8 +165,9 @@ function cardEl(p){
 
 let liveCounts = {};
 async function loadLive(){
+  if(RA.locked) return;                       // 沒登入就不必每 30 秒再問一次
   try{
-    const res = await fetch("/api/live?all=1&t=" + Date.now(), {cache:"no-store"});
+    const res = await apiFetch("/api/live?all=1&t=" + Date.now(), {cache:"no-store"});
     if(!res.ok) return;
     const data = await res.json();
     liveCounts = {};
@@ -211,7 +214,7 @@ async function createProject(){
   const btn = $("createBtn");
   btn.disabled = true;
   try{
-    const res = await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const res = await apiFetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || ("HTTP "+res.status));
     msg.className = "msg ok";

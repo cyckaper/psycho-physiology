@@ -3,6 +3,7 @@
 // 角色：總開關面板 POST 寫入專案 START/STOP；各 HealthProbe 裝置 GET 輪詢自己專案的狀態。
 // 儲存：Netlify Blobs（store: "heals-commands"，key = 專案名）。
 import { getStore } from "@netlify/blobs";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,9 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 const reply = (obj, status = 200) =>
-  new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS } });
+  new Response(JSON.stringify(obj), {
+    status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS },
+  });
 
 export default async (req) => {
   if (req.method === "OPTIONS") return new Response("", { status: 204, headers: CORS });
@@ -20,14 +23,16 @@ export default async (req) => {
   const store = getStore({ name: "heals-commands", consistency: "strong" });
   const url = new URL(req.url);
 
-  // GET /api/command            → 列出所有專案狀態（面板用）
-  // GET /api/command?project=X  → 單一專案狀態（裝置輪詢用）
+  // GET /api/command            → 列出所有專案狀態（面板用）　← 研究人員登入
+  // GET /api/command?project=X  → 單一專案狀態（裝置輪詢用）　← 手機 App 用，不可要求登入
   if (req.method === "GET") {
     const project = url.searchParams.get("project");
     if (project) {
       const v = await store.get(project, { type: "json" });
       return reply(v || { project, status: "stopped" });
     }
+    const deny = requireResearch(req);
+    if (deny) return reply(deny.body, deny.status);
     const { blobs } = await store.list();
     const all = [];
     for (const b of blobs) {
@@ -38,8 +43,10 @@ export default async (req) => {
     return reply(all);
   }
 
-  // POST /api/command  body: { project, action: "start" | "stop" }
+  // POST /api/command  body: { project, action: "start" | "stop" }　← 研究人員登入（會讓受測者的手機開始記錄）
   if (req.method === "POST") {
+    const deny = requireResearch(req);
+    if (deny) return reply(deny.body, deny.status);
     let body;
     try { body = await req.json(); } catch { return reply({ error: "invalid json" }, 400); }
     const project = String(body.project || "").trim();

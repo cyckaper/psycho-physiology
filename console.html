@@ -126,6 +126,7 @@
   .methods sub{font-size:.8em;}
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -134,6 +135,7 @@
     <p class="sub" data-i18n="console.sub">一個專案、多位參與者（各一編號＝一組配對的 Apple Watch＋iPhone）。開頁自動抓回本專案所有已上傳場次，依時間對接出帶 GPS 的資料，全員疊在地圖上，可產出專案 Excel（每人一分頁）、JSON（含逐點資料與分析結論）、PDF 報告，或存到 Google Drive。</p>
   </header>
   <div class="rule"></div>
+  <div id="raSlot"></div>
 
   <div class="projbar" style="align-items:center">
     <a class="backlink" id="backLink" href="index.html" data-i18n="nav.backProject">← 返回專案</a>
@@ -290,10 +292,10 @@ async function fetchFromBackend(){
   note.style.display="block";note.textContent=TT("console.fetching");
   let arr;
   try{
-    const r=await fetch("/api/data?project="+encodeURIComponent(proj)+"&t="+Date.now(),{cache:"no-store"});
+    const r=await apiFetch("/api/data?project="+encodeURIComponent(proj)+"&t="+Date.now(),{cache:"no-store"});
     if(!r.ok)throw new Error("HTTP "+r.status);
     arr=await r.json();
-  }catch(e){note.textContent=TT("console.fetchFail")+e.message;return;}
+  }catch(e){note.textContent=e.research?e.message:TT("console.fetchFail")+e.message;return;}
   if(!Array.isArray(arr)||!arr.length){note.textContent="「"+proj+"」"+TT("console.noData");return;}
   // 每筆 = 一個場次（含 physiology / location / environment）
   const list=arr.map(r=>({

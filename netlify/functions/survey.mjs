@@ -16,6 +16,7 @@
 //   email  電子郵件      （前端驗格式）                             答案：文字
 // 每題共通：id（英數短碼，資料欄位名）、text:{lang}（題目）、type、required（必填）
 import { getStore } from "@netlify/blobs";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -138,8 +139,10 @@ export default async (req) => {
   const store = getStore({ name: "heals-surveys", consistency: "strong" });
   const url = new URL(req.url);
 
-  // POST /api/survey  body: { project, languages:[...], defaultLang, intake:{...}, ema:{...} }
+  // POST /api/survey  body: { project, languages:[...], defaultLang, intake:{...}, ema:{...} }　← 研究人員登入
   if (req.method === "POST") {
+    const deny = requireResearch(req);
+    if (deny) return reply(deny.body, deny.status);
     let body;
     try { body = await req.json(); } catch { return reply({ error: "invalid json" }, 400); }
     const project = seg(body.project, "");
@@ -156,7 +159,7 @@ export default async (req) => {
     return reply({ ok: true, project, languages, defaultLang, counts: record.counts });
   }
 
-  // GET /api/survey?project=X  → 一律回合法結構（沒設定過就回空）
+  // GET /api/survey?project=X  → 一律回合法結構（沒設定過就回空）　← 手機 App 取問卷用，不可要求登入
   if (req.method === "GET") {
     const project = seg(url.searchParams.get("project"), "");
     if (!project) return reply({ error: "project required" }, 400);

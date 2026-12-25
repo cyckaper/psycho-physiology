@@ -1,11 +1,12 @@
 // projects.mjs — 專案登記表 /api/projects
-// GET            → { projects: [...] }（全部，含封存；依更新時間新→舊）
+// GET            → { projects: [...] }（全部，含封存；依更新時間新→舊）　← 手機 App 選專案用，不可要求登入、不可改形狀
 // GET ?id=aa     → { project: {...} } 或 404
-// POST {id,name,note,status} → 建立或更新（id 必為英數短碼）
-// DELETE ?id=aa  → 自登記表移除（不動 zones / survey / data 各 store）
+// POST {id,name,note,status} → 建立或更新（id 必為英數短碼）　← 研究人員登入
+// DELETE ?id=aa  → 自登記表移除（不動 zones / survey / data 各 store）　← 研究人員登入
 // 約定：CORS *、Cache-Control no-store、strong consistency。
 // 全部專案收在單一 key「registry」，一次寫一筆，避開 Blobs 連寫多 key 的 list() 漏筆問題。
 import { getStore } from "@netlify/blobs";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const KEY = "registry";
 const store = () => getStore({ name: "heals-projects", consistency: "strong" });
@@ -49,6 +50,11 @@ export default async (req) => {
       (b.updatedAt || "").localeCompare(a.updatedAt || "")
     );
     return json(reg);
+  }
+
+  if (req.method === "POST" || req.method === "DELETE") {
+    const deny = requireResearch(req);
+    if (deny) return json(deny.body, deny.status);
   }
 
   if (req.method === "POST") {

@@ -48,6 +48,7 @@
   .legend{font-size:12.5px;margin-top:-8px;}
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -55,6 +56,7 @@
   <p class="sub" data-i18n="live.sub">走測中的裝置每半分鐘回報一次位置與最近心率；超過三分鐘沒回報就視為離線。心率由 Apple Watch 即時推送，通常落後數十秒以內；手錶沒在體能訓練時會變稀疏或停更，裝置旁會標 ⚠。</p>
   <p class="sub legend" data-i18n="live.woHelp">⌚ 表示手錶上的 App 正在體能訓練，心率才會密集且即時；出現 ⚠ 請立刻看手錶。</p>
   <div class="rule"></div>
+  <div id="raSlot"></div>
 
   <div class="bar">
     <a class="backlink" href="index.html" data-i18n="nav.back">← 專案列表</a>
@@ -167,8 +169,9 @@
   /* 取即時資料 → 畫地圖與清單 */
   function refresh(){
     var u = selProject === "__all__" ? "/api/live?all=1" : "/api/live?project=" + encodeURIComponent(selProject);
-    fetch(u + (u.indexOf("?")>=0 ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"})
-      .then(function(r){ return r.json(); })
+    if(RA.locked) return;
+    apiFetch(u + (u.indexOf("?")>=0 ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(d){
         var groups = d.projects
           ? d.projects
@@ -176,7 +179,10 @@
         render(groups);
         $("#stamp").textContent = I18N.t("live.updated") + " " + new Date().toLocaleTimeString();
       })
-      .catch(function(e){ $("#stamp").textContent = "更新失敗：" + e.message; });
+      .catch(function(e){
+        if(e.research){ clearInterval(timer); $("#stamp").textContent = e.message; return; }   // 登入後會重新整理，不必一直問
+        $("#stamp").textContent = "更新失敗：" + e.message;
+      });
   }
 
   function render(groups){

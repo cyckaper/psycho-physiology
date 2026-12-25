@@ -3,7 +3,9 @@
 //   → {ok:true, title:{lang:...}, questions:[{id, text:{lang:...}}]}
 // 把 PDF/Word 抽出的問卷原文交給 claude-haiku，抽出題項並翻成所選語言（草稿性質）。
 // 需要環境變數 ANTHROPIC_API_KEY（Netlify → Site configuration → Environment variables）。
+// 每次呼叫都花 AI 費用，只給登入的研究人員用。
 // 約定：CORS *、Cache-Control no-store。
+import { requireResearch } from "../lib/research-access.mjs";
 
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -36,6 +38,9 @@ export default async (req) => {
     return new Response(null, { status: 204, headers: HEADERS });
   }
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
+
+  const deny = requireResearch(req);
+  if (deny) return json(deny.body, deny.status);
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) {

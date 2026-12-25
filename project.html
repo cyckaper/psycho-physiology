@@ -83,6 +83,7 @@ footer.transition a{color:var(--moss)}
 @media (max-width:560px){.formrow{grid-template-columns:1fr}}
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -99,6 +100,7 @@ footer.transition a{color:var(--moss)}
   </div>
 </div>
 
+<div id="raSlot"></div>
 <div id="banner" class="banner"></div>
 
 <div class="stations" role="tablist" aria-label="作業站">
@@ -238,7 +240,7 @@ async function save(){
       note: $("fNote").value.trim(),
       status: $("fStatus").value
     };
-    const res = await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const res = await apiFetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || ("HTTP "+res.status));
     render(data.project);
@@ -256,7 +258,7 @@ $("deleteBtn").addEventListener("click", async ()=>{
   const sure = confirm("自清單移除專案「"+pid+"」？\n只移除登記；已儲存的範圍、問卷與量測資料都保留。");
   if(!sure) return;
   try{
-    const res = await fetch(API+"?id="+encodeURIComponent(pid), {method:"DELETE"});
+    const res = await apiFetch(API+"?id="+encodeURIComponent(pid), {method:"DELETE"});
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || ("HTTP "+res.status));
     location.href = "index.html";
@@ -266,6 +268,10 @@ $("deleteBtn").addEventListener("click", async ()=>{
 });
 
 load();
+RA.check();
+window.onResearchLogin = function(){          // 不重新整理，免得改到一半的名稱與備註不見
+  const m = $("saveMsg"); m.className = "msg ok"; m.textContent = I18N.t("ra.done");
+};
 </script>
 </body>
 </html>

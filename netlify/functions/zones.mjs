@@ -7,6 +7,7 @@
 //   Feature.geometry = Polygon，coordinates = [[ [lng,lat], ... , [lng,lat] ]]（注意是 lng,lat）
 //   Feature.properties = { zoneId, name, survey, repeatMinutes }
 import { getStore } from "@netlify/blobs";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -60,8 +61,10 @@ export default async (req) => {
   const store = getStore({ name: "heals-zones", consistency: "strong" });
   const url = new URL(req.url);
 
-  // POST /api/zones   body: { project, geojson }
+  // POST /api/zones   body: { project, geojson }　← 研究人員登入
   if (req.method === "POST") {
+    const deny = requireResearch(req);
+    if (deny) return reply(deny.body, deny.status);
     let body;
     try { body = await req.json(); } catch { return reply({ error: "invalid json" }, 400); }
     const project = seg(body.project, "");
@@ -74,7 +77,7 @@ export default async (req) => {
     return reply({ ok: true, project, count: record.count });
   }
 
-  // GET /api/zones?project=X  → 一律回合法結構（沒設定過就回空 FeatureCollection）
+  // GET /api/zones?project=X  → 一律回合法結構（沒設定過就回空 FeatureCollection）　← 手機 App 取反應區用，不可要求登入
   if (req.method === "GET") {
     const project = seg(url.searchParams.get("project"), "");
     if (!project) return reply({ error: "project required" }, 400);

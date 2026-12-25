@@ -144,6 +144,10 @@ body.en [data-lang="zh"]{display:none}
   </tr>
 </table>
 
+<h3><span data-lang="zh">研究人員登入</span><span data-lang="en">Researcher sign-in</span></h3>
+<p data-lang="zh">受測者資料、即時監看、每日紀錄，以及新增或修改專案、範圍與問卷，只開放給研究人員。這些頁面上方有 <b>Google 登入</b>按鈕，信箱在研究人員名單裡就能進去，同一個瀏覽器 30 天內不用再登入；共用電腦用完，請按右上角的「登出」。受測者不用登入，手機上的走測與上傳照常。</p>
+<p data-lang="en">Participant data, live monitoring, the daily log, and creating or editing projects, zones and surveys are open to research staff only. These pages show a <b>Google sign-in</b> button at the top; anyone whose address is on the research staff list can get in, and the same browser stays signed in for 30 days. On a shared computer, press “Sign out” at the top right when you finish. Participants do not sign in; walks and uploads from the phone work as usual.</p>
+
 <h3><span data-lang="zh">核心設計：反應區與現場問卷</span><span data-lang="en">The core idea: zones and in-situ surveys</span></h3>
 <p data-lang="zh">研究者在地圖上畫定<b>反應區</b>。受測者走進去的那一刻，手機擷取當下的座標、心率與環境快照，並立即跳出<b>現場問卷</b>。若人走出區外而問卷還沒填完，那份作答<b>自動作廢</b>——這是刻意的：生態瞬時評估（EMA）的效度就建立在「答案確實來自那個當下、那個地點」，事後補填會毀掉它。</p>
 <p data-lang="en">The researcher draws <b>response zones</b> on a map. The moment a participant walks into one, the phone captures the current coordinates, heart rate and an environmental snapshot, and immediately presents the <b>in-situ survey</b>. If they leave the zone before finishing, that response is <b>discarded automatically</b>. This is deliberate: the validity of ecological momentary assessment rests on the answer genuinely coming from that moment and that place, and letting people fill it in afterwards would destroy it.</p>
@@ -231,8 +235,8 @@ body.en [data-lang="zh"]{display:none}
 
 <h2 id="s4"><span data-lang="zh">四、走測中的即時監看</span><span data-lang="en">4 · Live monitoring during a walk</span></h2>
 
-<p data-lang="zh"><a href="live.html">即時監看</a>把走測中的裝置畫在地圖上。走測中的手機<b>每半分鐘</b>回報一次位置與最近心率；<b>超過三分鐘</b>沒回報就視為離線、不再顯示。可以只看單一專案，也可以看全部專案。</p>
-<p data-lang="en">The <a href="live.html">live monitor</a> plots active devices on a map. A phone on a walk reports its position and latest heart rate <b>every 30 seconds</b>; if nothing arrives for <b>over three minutes</b> it is treated as offline and hidden. You can scope the view to one project or watch them all.</p>
+<p data-lang="zh"><a href="live.html">即時監看</a>要先登入研究人員帳號（見<a href="#s1">第一節</a>），它把走測中的裝置畫在地圖上。走測中的手機<b>每半分鐘</b>回報一次位置與最近心率；<b>超過三分鐘</b>沒回報就視為離線、不再顯示。可以只看單一專案，也可以看全部專案。</p>
+<p data-lang="en">The <a href="live.html">live monitor</a> needs a researcher sign-in (see <a href="#s1">section 1</a>). It plots active devices on a map. A phone on a walk reports its position and latest heart rate <b>every 30 seconds</b>; if nothing arrives for <b>over three minutes</b> it is treated as offline and hidden. You can scope the view to one project or watch them all.</p>
 
 <p data-lang="zh">裝置旁標著 <b>⌚運動中</b>，表示手錶上的 App 正在體能訓練——心率能不能密集取樣、能不能即時送到，全靠這一點。出現 <b>⚠ 手錶運動未確認</b>（地圖上外框同時變成紅色虛線），代表走測已開始一段時間，手機卻沒收到手錶「訓練進行中」的回報：可能是手錶上的 App 沒啟動、受測者自己另開了體能訓練、手錶沒戴好而鎖住，或手錶離手機太遠。<b>⚠ 運動中但心率停更</b>則是手錶回報在訓練，心率卻超過兩分鐘沒有新樣本、或從頭到尾沒收到過，多半是手錶離腕或走出藍牙範圍。兩種情況都請受測者確認手錶戴好、解鎖，打開手錶上的 HealthProbe 並按「開始走測」；手機在整場走測期間每半分鐘檢查一次，訓練中斷會自動重新啟動，連續三次失敗才發通知請受測者處理；所以短暫出現 ⚠ 後自行恢復是正常的，持續不退才需要介入，仍未恢復就在手機上結束本場、重新開始。舊版 App 不回報這項狀態，裝置旁就不會出現任何標記。</p>
 <p data-lang="en">A device marked <b>⌚ workout on</b> has the app's workout running on its watch — dense heart-rate sampling and live delivery both depend on it. <b>⚠ workout not confirmed</b> (the map marker also gets a red dashed ring) means the walk has been running for a while but the phone has not heard from the watch that the workout is on: the watch app may not have started, the participant may have started a workout of their own, the watch may be loose and locked, or it may be out of range of the phone. <b>⚠ workout on, heart rate stalled</b> means the watch reports the workout but no new heart-rate sample has arrived for over two minutes, or none has arrived at all — usually the watch is off the wrist or out of Bluetooth range. In either case, have the participant check that the watch is snug and unlocked, open HealthProbe on it and tap Start walk. Throughout the session the phone checks every 30 seconds and restarts an interrupted workout by itself, notifying the participant only after three failed attempts — so a ⚠ that clears on its own is normal; step in only when it persists, and if nothing helps, end the session on the phone and start a new one. Older app builds do not report this state, so their devices show no mark at all.</p>
@@ -254,8 +258,8 @@ body.en [data-lang="zh"]{display:none}
 
 <h2 id="s6"><span data-lang="zh">六、資料主控台與匯出</span><span data-lang="en">6 · The data console and exports</span></h2>
 
-<p data-lang="zh">主控台開頁就自動抓回本專案所有已上傳場次，依時間把心率與軌跡<b>對接</b>成帶 GPS 的資料點，全員疊在同一張地圖上。每位參與者是一張卡片（<b>編號 × 場次</b>）。</p>
-<p data-lang="en">The console automatically pulls back every uploaded session for the project, <b>joins</b> heart rate to the track by time into GPS-bearing points, and overlays all participants on one map. Each participant appears as a card (<b>code × session</b>).</p>
+<p data-lang="zh">登入研究人員帳號後，主控台開頁就自動抓回本專案所有已上傳場次，依時間把心率與軌跡<b>對接</b>成帶 GPS 的資料點，全員疊在同一張地圖上。每位參與者是一張卡片（<b>編號 × 場次</b>）。</p>
+<p data-lang="en">Once you are signed in as a researcher, the console automatically pulls back every uploaded session for the project, <b>joins</b> heart rate to the track by time into GPS-bearing points, and overlays all participants on one map. Each participant appears as a card (<b>code × session</b>).</p>
 
 <table>
   <tr>
@@ -372,7 +376,7 @@ body.en [data-lang="zh"]{display:none}
   </tr>
   <tr>
     <td><span data-lang="zh">懷疑抓到舊資料</span><span data-lang="en">Suspecting stale data</span></td>
-    <td><span data-lang="zh">主控台已設不讀快取。若仍懷疑，直接開 <code>/api/data?project=你的專案代號</code> 看後端原始內容。</span><span data-lang="en">The console already requests no-cache. If still in doubt, open <code>/api/data?project=YOUR_CODE</code> to inspect the raw backend content.</span></td>
+    <td><span data-lang="zh">主控台已設不讀快取。若仍懷疑，登入研究人員帳號後，在同一個瀏覽器直接開 <code>/api/data?project=你的專案代號</code> 看後端原始內容。</span><span data-lang="en">The console already requests no-cache. If still in doubt, sign in as a researcher and open <code>/api/data?project=YOUR_CODE</code> in the same browser to inspect the raw backend content.</span></td>
   </tr>
 </table>
 

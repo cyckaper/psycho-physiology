@@ -8,6 +8,7 @@
 // 儲存：Netlify Blobs（store: "heals-data"，key = 專案/編號/場次）。
 import { getStore } from "@netlify/blobs";
 import { summarize } from "../lib/session-summary.mjs";
+import { requireResearch } from "../lib/research-access.mjs";
 import { inflateRawSync, inflateSync, gunzipSync } from "node:zlib";
 
 const CORS = {
@@ -105,7 +106,10 @@ export default async (req) => {
   }
 
   // GET /api/data?project=X  → 該專案所有場次（每筆含六條流與 counts）
+  // 這裡有受測者的軌跡、心率、問卷作答與信箱：只給登入的研究人員。上傳（POST）維持開放，App 沒有登入。
   if (req.method === "GET") {
+    const deny = requireResearch(req);
+    if (deny) return reply(deny.body, deny.status);
     const project = seg(url.searchParams.get("project"), "");
     if (!project) return reply({ error: "project required" }, 400);
     const { blobs } = await store.list({ prefix: `${project}/` });

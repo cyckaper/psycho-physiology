@@ -85,6 +85,7 @@ async function poll(){
   if(!base)return;
   try{
     const r=await fetch(api(),{method:"GET"});
+    if(r.status===401){clearInterval(timer);throw new Error("要先登入研究人員帳號：請到本站首頁登入，再回來按「連線測試」。");}
     if(!r.ok)throw new Error("HTTP "+r.status);
     const arr=await r.json();
     states={}; arr.forEach(s=>{states[s.project]=s; local.add(s.project);});
