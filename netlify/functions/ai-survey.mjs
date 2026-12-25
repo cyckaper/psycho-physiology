@@ -1,7 +1,7 @@
 // ai-survey.mjs — 問卷解析代理 /api/ai-survey
 // POST {text, languages:["zh","en",...], defaultLang}
 //   → {ok:true, title:{lang:...}, questions:[{id, text:{lang:...}}]}
-// 把 PDF/Word 抽出的問卷原文交給 claude-haiku，抽出題項並翻成所選語言（草稿性質）。
+// 把 PDF/Word 抽出的問卷原文交給 Claude（Haiku 級），抽出題項並翻成所選語言（草稿性質）。
 // 需要環境變數 ANTHROPIC_API_KEY（Netlify → Site configuration → Environment variables）。
 // 每次呼叫都花 AI 費用，只給登入的研究人員用。
 // 約定：CORS *、Cache-Control no-store。
@@ -18,6 +18,11 @@ const HEADERS = {
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: HEADERS });
 
+// 要換模型改這兩行就好。模型會退役：cyc-hub 的每日檢查會在排定退役前自動換成同級的新模型。
+// THINKING 的寫法跟著模型走，每個模型接受的值不同（對照表在 cyc-hub 的 security/MODELS.md）。
+const MODEL = "claude-haiku-5-5";
+const THINKING = { type: "disabled" };   // 不先思考
+const MAX_TOKENS = 6800;  // 舊模型時是 5000；新模型同樣的字多約三成 token
 const MAX_TEXT = 12000;   // 原文截長，控制時間與費用
 const MAX_Q = 60;
 
@@ -31,6 +36,26 @@ function sanitizeLoc(obj, langs) {
     });
   }
   return out;
+}
+
+// 從模型的回答裡取出 JSON：從每一個 { 開始試著讀出一個完整的物件，取最後一個讀得出來的。
+// 模型偶爾會在 JSON 前後多寫幾個字，直接 JSON.parse 整段會失敗。
+function readJson(text) {
+  let last = null;
+  for (let i = text.indexOf("{"); i >= 0; ) {
+    let depth = 0, str = false, esc = false, end = -1;
+    for (let k = i; k < text.length; k++) {
+      const c = text[k];
+      if (str) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') str = false; }
+      else if (c === '"') str = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) { end = k; break; }
+    }
+    let next = i + 1;
+    if (end > 0) { try { last = JSON.parse(text.slice(i, end + 1)); next = end + 1; } catch { /* 不是 JSON，往後找 */ } }
+    i = text.indexOf("{", next);
+  }
+  return last && Array.isArray(last.questions) ? last : null;
 }
 
 export default async (req) => {
@@ -85,8 +110,9 @@ export default async (req) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-haiku-4-5",
-        max_tokens: 5000,
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        thinking: THINKING,
         system,
         messages: [{ role: "user", content: "問卷原文如下：\n\n" + text }],
       }),
@@ -110,16 +136,10 @@ export default async (req) => {
   const raw = (Array.isArray(data.content) ? data.content : [])
     .filter((c) => c.type === "text")
     .map((c) => c.text)
-    .join("\n")
-    .replace(/```json|```/g, "")
-    .trim();
+    .join("");
 
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return json({ error: "AI 輸出無法解析，請縮短或整理原文後重試" }, 502);
-  }
+  const parsed = readJson(raw);
+  if (!parsed) return json({ error: "AI 輸出無法解析，請縮短或整理原文後重試" }, 502);
 
   const seen = new Set();
   const questions = (Array.isArray(parsed.questions) ? parsed.questions : [])
