@@ -18,6 +18,21 @@
     "nav.backProject":  ["← 返回專案", "← Back to Project"],
     "lang.toggle":      ["EN", "中"],
 
+    /* ── 研究人員登入（research.js） ── */
+    "ra.title":         ["研究人員登入", "Researcher sign-in"],
+    "ra.body":          ["受測者資料、即時監看、每日紀錄，以及新增或修改專案、範圍與問卷，只開放給研究人員。用 Google 帳號登入一次，這個瀏覽器 30 天內不用再登入。",
+                         "Participant data, live monitoring, the daily log, and creating or editing projects, zones and surveys are open to research staff only. Sign in with Google once and this browser stays signed in for 30 days."],
+    "ra.part":          ["受測者不用登入，手機上的走測與上傳照常。",
+                         "Participants do not need to sign in; walks and uploads from the phone work as usual."],
+    "ra.need":          ["要先登入研究人員帳號，登入按鈕在頁面上方。", "Research staff sign-in required; the button is at the top of the page."],
+    "ra.loading":       ["載入 Google 登入按鈕…", "Loading the Google sign-in button…"],
+    "ra.loadFail":      ["Google 登入按鈕載入不了。請確認網路連得到 Google，或先關掉擋廣告的外掛，再重新整理。",
+                         "The Google sign-in button could not load. Check that Google is reachable, or turn off any ad blocker, then reload."],
+    "ra.checking":      ["登入中…", "Signing in…"],
+    "ra.fail":          ["登入沒有成功：", "Sign-in failed: "],
+    "ra.done":          ["已登入，可以繼續編輯與儲存。", "Signed in. You can keep editing and save."],
+    "ra.out":           ["登出", "Sign out"],
+
     /* ── 站別導覽 ── */
     "st.settings":      ["1 設定", "1 Settings"],
     "st.zones":         ["2 範圍", "2 Zones"],

@@ -6,11 +6,13 @@
 // GET  ?date=YYYY-MM-DD → 該日紀錄；尚未彙整過、或是今天，就即時算一份（live:true，不存檔）
 // POST ?date=YYYY-MM-DD → 彙整並存檔，同時在 Google Drive「每日紀錄」資料夾寫一份 CSV
 //                       不帶 date＝昨天。由 daily-log-cron.mjs 每天台北 00:10 呼叫，也可手動補做。
+// 讀取要研究人員登入（場次裡有受測編號與走測時間）。POST 沒登入時只能做昨天與前天（排程用），也只回成敗。
 // 儲存：store「heals-daily-log」，一天一個 key（單筆寫入）；清單另存單一 key「index」，強一致讀取。
 // 場次來源：清單簿 heals-data-index/manifest。新版上傳會附摘要（sum），只讀清單簿即可；
 //          舊場次沒有摘要，才回頭讀整筆記錄（只讀上傳時間落在該日之後的，數量有限）。
 import { getStore } from "@netlify/blobs";
 import { summarize, tpeDate, tpeDayStart, STREAMS } from "../lib/session-summary.mjs";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const DAY_MS = 24 * 3600 * 1000;
 const TIME_BUDGET_MS = 8000;   // 讀舊場次的逾時保護；超過就標 partial，下次再補
@@ -211,8 +213,10 @@ export default async (req) => {
   const url = new URL(req.url);
   const store = logStore();
   const today = tpeDate(Date.now());
+  const deny = requireResearch(req);                     // null＝研究人員已登入
 
   if (req.method === "GET") {
+    if (deny) return json(deny.body, deny.status);
     const date = url.searchParams.get("date");
     if (!date) {
       let idx = null;
@@ -235,6 +239,8 @@ export default async (req) => {
   if (req.method === "POST") {
     const d = url.searchParams.get("date") || tpeDate(Date.now() - DAY_MS);
     if (!validDate(d)) return json({ error: "date 格式應為 YYYY-MM-DD" }, 400);
+    const scheduled = [1, 2].some((n) => d === tpeDate(Date.now() - n * DAY_MS));   // 排程只做昨天與前天
+    if (deny && !scheduled) return json(deny.body, deny.status);
     const day = await buildDay(d);
 
     let prev = null;
@@ -253,10 +259,14 @@ export default async (req) => {
       delete idx.dates[d];                               // 只列有收集到資料的日子
     }
     await store.setJSON("index", idx);
+    if (deny) return json({ ok: true, date: d });
     return json({ ok: true, date: d, totals: day.totals, drive: day.drive, partial: !!day.partial });
   }
 
   return json({ error: "method not allowed" }, 405);
 };
 
-export const config = { path: "/api/daily-log" };
+export const config = {
+  path: "/api/daily-log",
+  rateLimit: { action: "rate_limit", windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

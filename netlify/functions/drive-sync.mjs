@@ -5,11 +5,14 @@
 //     生理.json、軌跡.json、環境.json、活動類型.json、高度.json（空流略過）
 // 已推送清單記在 store: heals-drive-log（key 與場次相同），天生冪等、可重試。
 // 由 drive-sync-cron.mjs 每 5 分鐘呼叫；也可直接開 /api/drive-sync 手動觸發驗證。
+// 排程沒有登入身分，照樣封存，但只回成敗；場次代號、資料夾與錯誤細節，以及 ?probe=1（診斷）、
+// ?redo=場次（重推）只給登入的研究人員——probe 會列出雲端硬碟裡的檔名，不可對外。
 // 需要環境變數：GDRIVE_FOLDER_ID（資料夾 ID），以及
 //   GDRIVE_OAUTH_CLIENT_ID / GDRIVE_OAUTH_CLIENT_SECRET / GDRIVE_OAUTH_REFRESH_TOKEN。
 // 服務帳戶（GDRIVE_SA_KEY）2025 後已無儲存配額、寫入必定失敗，僅共用雲端硬碟尚可用，勿再採用。
 import { getStore } from "@netlify/blobs";
 import { createSign } from "node:crypto";
+import { requireResearch } from "../lib/research-access.mjs";
 
 const MAX_PER_RUN = 3;        // 每輪最多推送場次數（控制在函式時限內）
 const TIME_BUDGET_MS = 7000;  // 逾時保護
@@ -198,9 +201,7 @@ function findEmail(obj) {
 const sess6 = (s) => { s = String(s || ""); return s.length > 6 ? s.slice(-6) : s; };
 
 /* ---- 主流程 ---- */
-export default async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
-
+async function sync(req) {
   const started = Date.now();
   const rootId = process.env.GDRIVE_FOLDER_ID;
   const oauthReady = !!(process.env.GDRIVE_OAUTH_REFRESH_TOKEN
@@ -427,6 +428,24 @@ export default async (req) => {
     remaining: pending.length + updates.length - synced.length - skipped.length,
     failed,
   });
+}
+
+/* ---- 端點 ---- */
+export default async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
+  const deny = requireResearch(req);                     // null＝研究人員已登入
+  const q = new URL(req.url).searchParams;
+  if (deny && (q.get("probe") || q.get("redo"))) return json(deny.body, deny.status);
+
+  const res = await sync(req);
+  if (!deny) return res;
+  const d = await res.json().catch(() => ({}));
+  const problems = d.error ? [d.error] : (d.failed || []).map((f) => f.error);
+  if (problems.length) console.log("[drive-sync] " + problems.join("；").slice(0, 400));   // 查問題看 Netlify 的函式紀錄
+  return json({ ok: d.ok === true && !problems.length }, res.status);
 };
 
-export const config = { path: "/api/drive-sync" };
+export const config = {
+  path: "/api/drive-sync",
+  rateLimit: { action: "rate_limit", windowLimit: 20, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

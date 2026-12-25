@@ -96,6 +96,7 @@ const ref=baseRef(process.argv);
 if(ref){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(), "verify-base-"));
   for(const f of ["console.html","i18n.js"]) fs.writeFileSync(path.join(dir,f), gitShow(ref,f));
+  try{ fs.writeFileSync(path.join(dir,"research.js"), gitShow(ref,"research.js")); }catch(_){ /* 2026-12-25 以前的版本沒有這支 */ }
   print(ref+"（只列不判）", await run(dir, "zh"));
   fs.rmSync(dir, {recursive:true, force:true});
 }

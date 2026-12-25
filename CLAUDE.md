@@ -59,11 +59,13 @@
 | `guide.html` | 操作手冊。中英雙語，內文兩語寫在頁內、靠 `body.en` 擇一顯示（長篇不進 `i18n.js` 共用字典，那份字典每頁都同步載入） |
 | `panel.html` | 舊控制面板。**已退役**（自助走測上線），檔案暫留未刪 |
 | `i18n.js` | 全站中英字典與切換模組 |
+| `research.js` | 研究人員登入：`apiFetch()`、Google 登入區塊、登出。緊接在 `i18n.js` 之後**同步載入**，見「研究人員登入」 |
 
 ### 後端（`netlify/functions/`）
 
 | 函式 | 路徑 | 用途 |
 |---|---|---|
+| `research-login.mjs` | `/api/research-login` | 研究人員登入：核對 Google 身分憑證、發 30 天的登入 cookie、登出 |
 | `projects.mjs` | `/api/projects` | 專案登記表 CRUD |
 | `zones.mjs` | `/api/zones` | 反應區 GeoJSON |
 | `survey.mjs` | `/api/survey` | 問卷定義（intake + ema） |
@@ -80,6 +82,31 @@
 `session-summary.mjs` 算場次摘要（開始／結束時間、各流筆數）。`data.mjs` 上傳時把摘要
 登記進清單簿 `heals-data-index/manifest` 的 `sum`，每日紀錄只讀清單簿即可；
 `sum` 只含時間、筆數與受測編號，**不可放作答內容或 email**。
+`research-access.mjs` 是研究人員專用端點的把關（見下一節）。
+
+### 研究人員登入（2026-12-25 起）
+
+在這之前，只要知道專案代號（公開的專案清單上就有），任何人都讀得到受測者的軌跡、心率、作答與 email，
+也能改專案、範圍、問卷，`/api/drive-sync?probe=1` 還會列出負責人雲端硬碟裡的檔名。現在分成兩類，**預設拒絕**：
+
+| 誰能用 | 端點 |
+|---|---|
+| 登入的研究人員 | `GET /api/data`、`GET /api/live`、`GET /api/daily-log`、`GET /api/command`（不帶 project）、`POST`／`DELETE /api/projects`、`POST /api/zones`、`POST /api/survey`、`POST /api/command`、`POST /api/ai-survey`、`/api/drive-sync` 的 `probe`／`redo` 與詳細結果 |
+| 不用登入（手機 App 要用） | `GET /api/projects`、`GET /api/survey`／`zones`／`command?project=…`、`POST /api/data`、`POST /api/live` |
+| 不用登入（排程要用），只回成敗 | `POST /api/drive-sync`、`POST /api/daily-log`（只限昨天與前天） |
+
+- **登入方式**：網頁上的 Google 登入按鈕 → `/api/research-login` 核對 Google 簽發的 ID token（簽章、`aud`、`iss`、`exp`、信箱）
+  → 信箱在名單內才發 cookie `__Host-heals_research`（30 天、HttpOnly、SameSite=Strict）。用戶端 ID 與主控台的「存到 Google Drive」同一個。
+  沒有通行碼，也沒有要定期換的密鑰：負責人說過他記不住通行碼（2026-12-25），不要改回權杖制。
+- **名單**：負責人的 Gmail 寫在 `netlify/lib/research-access.mjs`；其他人加在 Netlify 環境變數 `RESEARCH_EMAILS`（逗號分隔，改完要重新部署），
+  移出名單後立刻失效。非 Gmail 的信箱只收 Google Workspace 帳號（憑證裡有 `hd`），其他的 Google 不保證現在還是本人。
+- **cookie 的簽章金鑰**由站上既有的伺服器端密鑰（`GDRIVE_OAUTH_REFRESH_TOKEN` 優先）用 HMAC 推導，不必另外設定；那把密鑰換掉時所有登入自動失效。
+- **新增端點時**，讀得到受測者資料、改得到設定、會花錢或會動到雲端硬碟的，開頭先 `const deny = requireResearch(req); if (deny) return json(deny.body, deny.status);`，
+  前端改用 `apiFetch()`，並把它加進 `tools/verify-access/run.mjs` 的 `RESEARCH` 清單。
+- **App 用的端點不可加登入、不可改形狀**：App 沒有登入功能；`ProjectStore.load()` 不看 HTTP 狀態，`/api/projects` 一旦回別種 JSON，
+  手機上的專案清單與離線快取會被清空。上傳與即時回報也不要加限流：同一個 Wi-Fi 底下會有很多支手機。
+- 舊版 App 遺留的場次會到 `/api/daily-log?date=` 找回原本的場次代號；現在這個請求會被拒絕，App 改用自編代號補傳（多一筆場次，不會掉資料）。
+- 之後的帳號站（設計見「App 使用量控制與安全機制」文件）上線時，把 `sessionEmail()` 換成核對帳號站的身分即可，各端點不用再改。
 
 ### 與 zoning8circulation 的銜接
 
@@ -98,6 +125,7 @@ GDRIVE_FOLDER_ID
 GDRIVE_OAUTH_CLIENT_ID / GDRIVE_OAUTH_CLIENT_SECRET / GDRIVE_OAUTH_REFRESH_TOKEN
 ANTHROPIC_API_KEY          # 問卷 AI 解析用
 GDRIVE_SA_KEY              # 舊服務帳戶，已停用但保留
+RESEARCH_EMAILS            # 選用：負責人以外的研究人員信箱，逗號分隔（見「研究人員登入」）
 ```
 
 ---
@@ -199,13 +227,21 @@ for (const f of ['index.html','project.html','zones.html','survey.html','console
     fs.writeFileSync('/tmp/_chk_'+f.replace('.html','')+'_'+i+'.js', m[1]));
 }"
 for js in /tmp/_chk*.js; do node --check "$js" || exit 1; done
-node --check i18n.js
+node --check i18n.js && node --check research.js
 for f in netlify/functions/*.mjs netlify/lib/*.mjs; do node --check "$f" || exit 1; done
 ```
 
 舊版把每一頁的第 i 段 script 都寫進同一個 `/tmp/_chk{i}.js`，後一頁蓋掉前一頁，
 實際只驗到清單最後的 `daily.html`，其餘七頁從沒驗過（2026-10-09 發現並修正，當時八頁都通過）。
 目前每頁只有一段不帶屬性的內嵌 `<script>`，其餘 `<script>` 都是 `src` 外部檔，不在檢查範圍。
+
+動到任何端點或 `research.js`，另外跑端點把關的檢查（約 5 秒＋30 秒，不連外、不碰線上資料）：
+
+```bash
+git fetch origin main
+node tools/verify-access/run.mjs --base origin/main   # 沒登入讀不到、App 的請求與線上版一字不差、登入與排程照常
+node tools/verify-access/browser.mjs                  # 真的瀏覽器走一遍各頁（要 Playwright 與 Chrome）
+```
 
 ### 統計／分析程式碼
 
@@ -348,7 +384,7 @@ Apple Watch 同時只能跑一個體能訓練，另開會讓原本的收到 `HKE
 | 低 | 主控台改用 App 送來的 `speedMps` | `motionStats()` 目前以 haversine 從座標相減推算速度，與 iOS 端「一律取 CoreLocation 原生值」的原則不一致；`altitudeM`／`courseDeg` 也尚未讀用 |
 | 低 | 相關分析的時間加權 | 目前只有顯示做了時間加權，計算仍是點權重。待看實際取樣密度分布再決定，貿然加權可能引入新假設 |
 | 低 | Drive 資料夾更名 | 「HEALS 場域研究」→「讀人 場域研究」 |
-| 低 | 整站通行碼 | 正式收案前加一道 passcode（參考 eco4design 模式） |
+| 中 | 上傳端點還不核對身分 | App 沒有登入，`POST /api/data`、`POST /api/live` 目前不核對是誰送的。做法是 App 登入帳號站後在上傳時帶通行證，或入組時向後端領一張只能寫自己場次的憑證；要連 HealthProbe 一起改，改之前不可單方面收緊 |
 
 ### 已知但不急的技術債
 

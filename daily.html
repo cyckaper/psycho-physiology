@@ -48,12 +48,14 @@
   a.drive{font-size:12.5px;color:var(--teal);}
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
   <h1>HEALS<span class="zh" data-i18n="daily.title">每日紀錄</span></h1><span id="langSlot" style="float:right"></span>
   <p class="sub" data-i18n="daily.sub">每天台北時間凌晨自動彙整前一天有走測的專案，列出每一場的受測編號、開始時間、時長與各類資料筆數，並在 Google Drive「每日紀錄」資料夾存一份 CSV。場次以開始時間歸日；不含作答內容與 email。</p>
   <div class="rule"></div>
+  <div id="raSlot"></div>
 
   <div class="bar">
     <a class="backlink" href="index.html" data-i18n="nav.back">← 專案列表</a>
@@ -151,29 +153,33 @@
     });
   }
 
+  // 錯誤回應也是 JSON，不擋下來的話畫面會變成「今天還沒有走測資料」
+  function okJSON(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
+  function why(e){ return e.research ? e.message : I18N.t("daily.fail") + e.message; }   // 沒登入不是故障
+
   function loadDay(date){
     if(cache[date]) return;
-    fetch("/api/daily-log?date=" + encodeURIComponent(date), {cache:"no-store"})
-      .then(function(r){ return r.json(); })
+    apiFetch("/api/daily-log?date=" + encodeURIComponent(date), {cache:"no-store"})
+      .then(okJSON)
       .then(function(rec){ cache[date] = rec; renderDays(); })
       .catch(function(e){
         var el = document.querySelector('#days details[data-date="' + date + '"] .body');
-        if(el) el.textContent = I18N.t("daily.fail") + e.message;
+        if(el) el.textContent = why(e);
       });
   }
 
   function refresh(){
-    fetch("/api/daily-log?date=today", {cache:"no-store"})
-      .then(function(r){ return r.json(); })
+    apiFetch("/api/daily-log?date=today", {cache:"no-store"})
+      .then(okJSON)
       .then(function(rec){ todayRec = rec; renderToday(); })
-      .catch(function(e){ $("#today").textContent = I18N.t("daily.fail") + e.message; });
-    fetch("/api/daily-log", {cache:"no-store"})
-      .then(function(r){ return r.json(); })
+      .catch(function(e){ $("#today").textContent = why(e); });
+    apiFetch("/api/daily-log", {cache:"no-store"})
+      .then(okJSON)
       .then(function(d){
         index = d; renderDays();
         $("#stamp").textContent = I18N.t("live.updated") + " " + new Date().toLocaleTimeString();
       })
-      .catch(function(e){ $("#days").textContent = I18N.t("daily.fail") + e.message; });
+      .catch(function(e){ $("#days").textContent = why(e); });
   }
 
   window.onLangChange = function(){ renderToday(); renderDays(); };

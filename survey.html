@@ -69,12 +69,14 @@
 
 </style>
 <script src="i18n.js"></script>
+<script src="research.js"></script>
 </head>
 <body>
 <div class="wrap">
   <h1>HEALS<span class="zh" data-i18n="survey.title">問卷設計</span></h1><span id="langSlot" style="float:right"></span>
   <p class="sub" data-i18n="survey.sub">為每個專案設計兩份問卷。<b>入組</b>：受測者第一次用 App 填一次（基本資料、email），以範本一鍵套用。<b>現場（EMA）</b>：走進反應區當下每次填，可上傳現成問卷由 AI 解析為題目並產生多語系譯文草稿。手機依系統語言顯示，答案落在同一欄位可跨國合併。</p>
   <div class="rule"></div>
+  <div id="raSlot"></div>
 
   <div class="bar" style="align-items:center">
     <a class="backlink" id="backLink" href="index.html" data-i18n="nav.backProject">← 返回專案</a>
@@ -509,7 +511,7 @@
        !confirm("解析結果會取代目前的 EMA 題目，確定繼續？")) return;
     var btn = $("#btnParse");
     btn.disabled = true; say("AI 解析中，約需十餘秒…");
-    fetch("/api/ai-survey", {
+    apiFetch("/api/ai-survey", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ text:text, languages:state.languages, defaultLang:state.defaultLang })
     })
@@ -621,11 +623,11 @@
       intake: serializeForm(state.intake),
       ema: serializeEma()
     };
-    fetch("/api/survey", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)})
+    apiFetch("/api/survey", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)})
       .then(function(r){ if(!r.ok)throw new Error("HTTP "+r.status); return r.json(); })
       .then(function(res){
         var c = res.counts || {};
-        return fetch("/api/projects", {
+        return apiFetch("/api/projects", {
           method:"POST", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({ id: PROJ, trigger: {
             mode: trigger.mode,
@@ -659,6 +661,8 @@
       if(st === "data")     a.href = "console.html?project=" + _q;
     });
     loadAll();
+    RA.check();
+    window.onResearchLogin = function(){ say(I18N.t("ra.done")); };   // 不重新整理，免得編到一半的題目不見
   }else{
     $("#projChip").textContent = "未指定專案";
     $("#btnSave").disabled = true;
